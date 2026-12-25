@@ -1,0 +1,140 @@
+@import "tailwindcss";
+
+:root {
+  --site-navy: #0a1628;
+  --site-navy-surface: #11223d;
+  --site-gold: #c6a15b;
+  --site-gold-light: #e2c891;
+  --site-canvas: #faf9f6;
+  --site-ink: #0f1b2d;
+  --site-muted: #556173;
+  --site-border: rgba(10, 22, 40, 0.09);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--site-canvas);
+    color: var(--site-ink);
+    font-family: 'IBM Plex Sans Arabic', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  html[lang="en"] {
+    font-family: 'IBM Plex Sans Arabic', sans-serif;
+  }
+
+  body {
+    overflow-x: hidden;
+    background-color: var(--site-canvas);
+    color: var(--site-ink);
+    margin: 0;
+  }
+
+  ::selection {
+    background-color: rgba(198, 161, 91, 0.28);
+    color: var(--site-navy);
+  }
+}
+
+.font-display {
+  font-family: 'Amiri', 'Playfair Display', Georgia, serif;
+}
+
+html[lang="en"] .font-display {
+  font-family: 'Playfair Display', 'Amiri', Georgia, serif;
+}
+
+.font-mono-num {
+  font-family: 'IBM Plex Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Luxury subtle architectural grid pattern */
+.bg-pattern-geometric {
+  background-image:
+    linear-gradient(rgba(198, 161, 91, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(198, 161, 91, 0.055) 1px, transparent 1px);
+  background-size: 72px 72px;
+}
+
+.bg-pattern-radial {
+  background-image:
+    radial-gradient(ellipse 65% 55% at 80% 15%, rgba(198, 161, 91, 0.14) 0%, transparent 65%),
+    radial-gradient(ellipse 55% 45% at 15% 85%, rgba(26, 48, 86, 0.45) 0%, transparent 70%);
+}
+
+/* Subtle Islamic-inspired hairline lattice strictly for photo placeholders */
+.bg-monogram-lattice {
+  background-image:
+    radial-gradient(circle at 50% 42%, rgba(198, 161, 91, 0.14) 0%, transparent 58%),
+    linear-gradient(45deg, rgba(198, 161, 91, 0.04) 1px, transparent 1px),
+    linear-gradient(-45deg, rgba(198, 161, 91, 0.04) 1px, transparent 1px);
+  background-size: 100% 100%, 40px 40px, 40px 40px;
+}
+
+/* Smooth reveal transitions (compositor only: opacity + transform) */
+.reveal {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.72s cubic-bezier(0.16, 1, 0.3, 1), transform 0.72s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.reveal-delay-1 { transition-delay: 80ms; }
+.reveal-delay-2 { transition-delay: 160ms; }
+.reveal-delay-3 { transition-delay: 240ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+/* Editorial nav underline hover */
+.nav-link {
+  position: relative;
+}
+
+.nav-link::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  bottom: -4px;
+  width: 0;
+  height: 1px;
+  background-color: var(--site-gold);
+  transition: width 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nav-link:hover::after,
+.nav-link:focus-visible::after {
+  width: 100%;
+}
+
+/* Subtle gold hairline divider */
+.gold-rule {
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, rgba(198, 161, 91, 0.55) 50%, transparent 100%);
+}
+
+/* Crisp focus visible ring */
+:focus-visible {
+  outline: 2px solid var(--site-gold);
+  outline-offset: 2px;
+}

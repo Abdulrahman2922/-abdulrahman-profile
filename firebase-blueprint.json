@@ -1,0 +1,336 @@
+{
+  "entities": {
+    "SiteConfig": {
+      "title": "SiteConfig",
+      "description": "Global identity, theme, hero, language, footer, and section order configuration.",
+      "type": "object",
+      "properties": {
+        "ownerNameAr": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "ownerNameEn": { "type": "string", "maxLength": 120 },
+        "taglineAr": { "type": "string", "maxLength": 200 },
+        "taglineEn": { "type": "string", "maxLength": 200 },
+        "shortBioAr": { "type": "string", "maxLength": 600 },
+        "shortBioEn": { "type": "string", "maxLength": 600 },
+        "ctaLabelAr": { "type": "string", "maxLength": 80 },
+        "ctaLabelEn": { "type": "string", "maxLength": 80 },
+        "heroPhotoAssetId": { "type": "string", "maxLength": 128 },
+        "heroPhotoUrl": { "type": "string", "maxLength": 1500 },
+        "defaultLanguage": { "type": "string", "enum": ["ar", "en"] },
+        "footerCreditAr": { "type": "string", "maxLength": 160 },
+        "footerCreditEn": { "type": "string", "maxLength": 160 },
+        "navyColor": { "type": "string", "maxLength": 20, "pattern": "^#[0-9a-fA-F]{6}$" },
+        "navySurfaceColor": { "type": "string", "maxLength": 20, "pattern": "^#[0-9a-fA-F]{6}$" },
+        "goldColor": { "type": "string", "maxLength": 20, "pattern": "^#[0-9a-fA-F]{6}$" },
+        "goldLightColor": { "type": "string", "maxLength": 20, "pattern": "^#[0-9a-fA-F]{6}$" },
+        "canvasColor": { "type": "string", "maxLength": 20, "pattern": "^#[0-9a-fA-F]{6}$" },
+        "bgStyle": { "type": "string", "enum": ["geometric", "solid", "radial"] },
+        "sectionOrder": { "type": "array", "description": "Ordered list of section IDs (max 30)." },
+        "birthPlaceAr": { "type": "string", "maxLength": 120 },
+        "birthPlaceEn": { "type": "string", "maxLength": 120 },
+        "birthDateGregorianAr": { "type": "string", "maxLength": 80 },
+        "birthDateGregorianEn": { "type": "string", "maxLength": 80 },
+        "birthDateHijriAr": { "type": "string", "maxLength": 80 },
+        "birthDateHijriEn": { "type": "string", "maxLength": 80 },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["ownerNameAr", "defaultLanguage", "updatedAt", "updatedBy"]
+    },
+    "SiteSection": {
+      "title": "SiteSection",
+      "description": "Ordered editorial sections displayed on the biography site.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": {
+          "type": "string",
+          "enum": ["childhood", "timeline", "education", "sports", "friends", "english", "news", "ambitions", "gallery", "letter", "messages", "custom"]
+        },
+        "titleAr": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "titleEn": { "type": "string", "maxLength": 160 },
+        "subtitleAr": { "type": "string", "maxLength": 400 },
+        "subtitleEn": { "type": "string", "maxLength": 400 },
+        "kickerAr": { "type": "string", "maxLength": 100 },
+        "kickerEn": { "type": "string", "maxLength": 100 },
+        "contentAr": { "type": "string", "maxLength": 10000 },
+        "contentEn": { "type": "string", "maxLength": 10000 },
+        "highlightQuoteAr": { "type": "string", "maxLength": 400 },
+        "highlightQuoteEn": { "type": "string", "maxLength": 400 },
+        "isVisible": { "type": "boolean" },
+        "order": { "type": "number" },
+        "accentStyle": { "type": "string", "enum": ["navy", "white", "soft"] },
+        "bgImageUrl": { "type": "string", "maxLength": 1500 },
+        "bgAssetId": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["id", "type", "titleAr", "isVisible", "order", "accentStyle", "updatedAt", "updatedBy"]
+    },
+    "EducationStage": {
+      "title": "EducationStage",
+      "description": "Schooling stages and institutions.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "titleAr": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "titleEn": { "type": "string", "maxLength": 140 },
+        "periodAr": { "type": "string", "maxLength": 120 },
+        "periodEn": { "type": "string", "maxLength": 120 },
+        "schoolAr": { "type": "string", "maxLength": 240 },
+        "schoolEn": { "type": "string", "maxLength": 240 },
+        "locationAr": { "type": "string", "maxLength": 160 },
+        "locationEn": { "type": "string", "maxLength": 160 },
+        "summaryAr": { "type": "string", "maxLength": 2500 },
+        "summaryEn": { "type": "string", "maxLength": 2500 },
+        "highlightsAr": { "type": "array" },
+        "highlightsEn": { "type": "array" },
+        "isCurrent": { "type": "boolean" },
+        "isPublic": { "type": "boolean" },
+        "order": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["id", "titleAr", "isCurrent", "isPublic", "order", "updatedAt", "updatedBy"]
+    },
+    "SportsEntry": {
+      "title": "SportsEntry",
+      "description": "Football, Judo, and upcoming athletic ambitions.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sportType": { "type": "string", "enum": ["football", "judo", "upcoming", "other"] },
+        "titleAr": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "titleEn": { "type": "string", "maxLength": 160 },
+        "clubAr": { "type": "string", "maxLength": 200 },
+        "clubEn": { "type": "string", "maxLength": 200 },
+        "roleOrCategoryAr": { "type": "string", "maxLength": 160 },
+        "roleOrCategoryEn": { "type": "string", "maxLength": 160 },
+        "periodAr": { "type": "string", "maxLength": 120 },
+        "periodEn": { "type": "string", "maxLength": 120 },
+        "descriptionAr": { "type": "string", "maxLength": 3000 },
+        "descriptionEn": { "type": "string", "maxLength": 3000 },
+        "resultAr": { "type": "string", "maxLength": 200 },
+        "resultEn": { "type": "string", "maxLength": 200 },
+        "isAchievement": { "type": "boolean" },
+        "isFeatured": { "type": "boolean" },
+        "isPublic": { "type": "boolean" },
+        "order": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["id", "sportType", "titleAr", "isAchievement", "isFeatured", "isPublic", "order", "updatedAt", "updatedBy"]
+    },
+    "Achievement": {
+      "title": "Achievement",
+      "description": "Certificates, medals, academic grades, awards, and tournament news.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "category": { "type": "string", "enum": ["certificate", "medal", "grade", "tournament", "award", "news"] },
+        "titleAr": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "titleEn": { "type": "string", "maxLength": 180 },
+        "issuerAr": { "type": "string", "maxLength": 200 },
+        "issuerEn": { "type": "string", "maxLength": 200 },
+        "dateLabelAr": { "type": "string", "maxLength": 100 },
+        "dateLabelEn": { "type": "string", "maxLength": 100 },
+        "descriptionAr": { "type": "string", "maxLength": 1500 },
+        "descriptionEn": { "type": "string", "maxLength": 1500 },
+        "gradeValue": { "type": "string", "maxLength": 60 },
+        "photoAssetId": { "type": "string", "maxLength": 128 },
+        "photoUrl": { "type": "string", "maxLength": 1500 },
+        "isPublic": { "type": "boolean" },
+        "isFeatured": { "type": "boolean" },
+        "order": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["id", "category", "titleAr", "isPublic", "isFeatured", "order", "updatedAt", "updatedBy"]
+    },
+    "EnglishLevel": {
+      "title": "EnglishLevel",
+      "description": "English language learning levels (Interlink program).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "levelNameAr": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "levelNameEn": { "type": "string", "maxLength": 140 },
+        "programAr": { "type": "string", "maxLength": 140 },
+        "programEn": { "type": "string", "maxLength": 140 },
+        "status": { "type": "string", "enum": ["completed", "in_progress", "upcoming"] },
+        "notesAr": { "type": "string", "maxLength": 800 },
+        "notesEn": { "type": "string", "maxLength": 800 },
+        "isPublic": { "type": "boolean" },
+        "order": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["id", "levelNameAr", "status", "isPublic", "order", "updatedAt", "updatedBy"]
+    },
+    "AmbitionPath": {
+      "title": "AmbitionPath",
+      "description": "Future career/university ambition paths and personal goals.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "titleAr": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "titleEn": { "type": "string", "maxLength": 140 },
+        "descriptionAr": { "type": "string", "maxLength": 1000 },
+        "descriptionEn": { "type": "string", "maxLength": 1000 },
+        "iconName": {
+          "type": "string",
+          "enum": ["shield", "compass", "heart", "graduation", "globe", "trophy", "star"]
+        },
+        "isPublic": { "type": "boolean" },
+        "order": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["id", "titleAr", "iconName", "isPublic", "order", "updatedAt", "updatedBy"]
+    },
+    "GalleryPhoto": {
+      "title": "GalleryPhoto",
+      "description": "Categorized gallery photo metadata referencing either media_assets or an external HTTPS URL.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "category": {
+          "type": "string",
+          "enum": [
+            "childhood",
+            "personal",
+            "elementary",
+            "middle",
+            "high_school",
+            "certificates",
+            "grades",
+            "football",
+            "academy24",
+            "league_medal",
+            "judo",
+            "hail_championship",
+            "sports_medals"
+          ]
+        },
+        "titleAr": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "titleEn": { "type": "string", "maxLength": 160 },
+        "captionAr": { "type": "string", "maxLength": 600 },
+        "captionEn": { "type": "string", "maxLength": 600 },
+        "dateLabelAr": { "type": "string", "maxLength": 80 },
+        "dateLabelEn": { "type": "string", "maxLength": 80 },
+        "imageUrl": { "type": "string", "maxLength": 1500 },
+        "assetId": { "type": "string", "maxLength": 128 },
+        "isPublic": { "type": "boolean" },
+        "order": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["id", "category", "titleAr", "isPublic", "order", "updatedAt", "updatedBy"]
+    },
+    "MediaAsset": {
+      "title": "MediaAsset",
+      "description": "Compressed uploaded image stored in its own compact document.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "dataUrl": { "type": "string", "minLength": 10, "maxLength": 700000 },
+        "mimeType": { "type": "string", "enum": ["image/jpeg", "image/jpg", "image/png", "image/webp"] },
+        "width": { "type": "number" },
+        "height": { "type": "number" },
+        "byteSize": { "type": "number" },
+        "label": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "uploadedBy": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["id", "dataUrl", "mimeType", "byteSize", "createdAt", "uploadedBy"]
+    },
+    "PrivateAdminPin": {
+      "title": "PrivateAdminPin",
+      "description": "Salted PBKDF2-SHA256 hash of the owner's 4-digit PIN (never plaintext).",
+      "type": "object",
+      "properties": {
+        "pinHash": { "type": "string", "minLength": 32, "maxLength": 256 },
+        "pinSalt": { "type": "string", "minLength": 16, "maxLength": 128 },
+        "iterations": { "type": "number" },
+        "algorithm": { "type": "string", "enum": ["PBKDF2-SHA256"] },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["pinHash", "pinSalt", "iterations", "algorithm", "updatedAt", "updatedBy"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Allowlisted admin UID entry.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 180 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "createdAt"]
+    },
+    "GuestMessage": {
+      "title": "GuestMessage",
+      "description": "Visitor encouragement messages moderated by the owner before public display.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "relationship": { "type": "string", "maxLength": 60 },
+        "message": { "type": "string", "minLength": 3, "maxLength": 800 },
+        "isApproved": { "type": "boolean" },
+        "isRead": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "senderName", "message", "isApproved", "isRead", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/site_config/{configId}": {
+      "schema": { "$ref": "#/entities/SiteConfig" },
+      "description": "Global site configuration document (docId: main)."
+    },
+    "/site_sections/{sectionId}": {
+      "schema": { "$ref": "#/entities/SiteSection" },
+      "description": "Editable and reorderable biography chapters/sections."
+    },
+    "/education_stages/{stageId}": {
+      "schema": { "$ref": "#/entities/EducationStage" },
+      "description": "Educational stages (elementary, middle, high school, custom)."
+    },
+    "/sports_entries/{entryId}": {
+      "schema": { "$ref": "#/entities/SportsEntry" },
+      "description": "Sports history and upcoming championships."
+    },
+    "/achievements/{achievementId}": {
+      "schema": { "$ref": "#/entities/Achievement" },
+      "description": "Certificates, medals, academic grades, awards, and news."
+    },
+    "/english_levels/{levelId}": {
+      "schema": { "$ref": "#/entities/EnglishLevel" },
+      "description": "Interlink English levels and milestones."
+    },
+    "/ambition_paths/{pathId}": {
+      "schema": { "$ref": "#/entities/AmbitionPath" },
+      "description": "Future university and career ambition paths."
+    },
+    "/gallery_photos/{photoId}": {
+      "schema": { "$ref": "#/entities/GalleryPhoto" },
+      "description": "Categorized memory gallery items."
+    },
+    "/media_assets/{assetId}": {
+      "schema": { "$ref": "#/entities/MediaAsset" },
+      "description": "Uploaded compressed image assets."
+    },
+    "/private_admin/{docId}": {
+      "schema": { "$ref": "#/entities/PrivateAdminPin" },
+      "description": "Owner-only salted PIN hash configuration."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin UID allowlist."
+    },
+    "/guest_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/GuestMessage" },
+      "description": "Publicly submitted messages sent to the owner, private until approved by admin."
+    }
+  }
+}
