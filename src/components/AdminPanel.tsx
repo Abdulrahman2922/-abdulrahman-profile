@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { signOut } from 'firebase/auth';
+import { signInWithPopup, signOut } from 'firebase/auth';
 import {
   ArrowDown,
   ArrowUp,
@@ -25,7 +25,7 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { auth } from '../lib/firebase';
+import { auth, googleProvider, isOwnerSession } from '../lib/firebase';
 import { compressImageFile, formatSafeHttpsUrl, makeSafeId } from '../lib/imageUtils';
 import {
   generateSaltHex,
@@ -150,8 +150,35 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   // Guest messages inbox
   const [inboxMessages, setInboxMessages] = useState<GuestMessage[]>([]);
   const [loadingMessages, setLoadingMessages] = useState(false);
+  const [cloudLinked, setCloudLinked] = useState<boolean>(() => isOwnerSession());
+
+  const handleLinkCloudSync = async () => {
+    setSaving(true);
+    try {
+      await signInWithPopup(auth, googleProvider);
+      const linked = isOwnerSession();
+      setCloudLinked(linked);
+      if (linked) {
+        await onRefresh();
+        const list = await loadAllGuestMessages();
+        setInboxMessages(list);
+        notify('تم ربط المزامنة السحابية بنجاح.');
+      } else {
+        fail(new Error('الحساب المختار غير مخوّل لمزامنة الموقع السحابية.'));
+      }
+    } catch {
+      fail(new Error('لم يكتمل ربط المزامنة السحابية.'));
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const fetchInbox = React.useCallback(async () => {
+    if (!isOwnerSession()) {
+      setCloudLinked(false);
+      return;
+    }
+    setCloudLinked(true);
     setLoadingMessages(true);
     try {
       const list = await loadAllGuestMessages();
@@ -433,9 +460,30 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     }
     setSaving(true);
     try {
-      const pinSalt = generateSaltHex(16);
-      const pinHash = await hashPinPbkdf2(newPin, pinSalt, PIN_PBKDF2_ITERATIONS);
-      await savePinConfig({ pinHash, pinSalt, iterations: PIN_PBKDF2_ITERATIONS });
+      if (envSessionToken) {
+        const res = await fetch('/api/admin/pin-change', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${envSessionToken}`,
+          },
+          body: JSON.stringify({ newPin }),
+        });
+        const body = (await res.json().catch(() => ({}))) as { error?: string };
+        if (!res.ok) {
+          if (body.error === 'env_pin_active') {
+            fail(new Error('الرمز مضبوط من إعدادات الخادم (ADMIN_PIN) ويمكن تغييره من هناك.'));
+            return;
+          }
+          fail(new Error('تعذّر تحديث الرمز السري.'));
+          return;
+        }
+      }
+      if (isOwnerSession()) {
+        const pinSalt = generateSaltHex(16);
+        const pinHash = await hashPinPbkdf2(newPin, pinSalt, PIN_PBKDF2_ITERATIONS);
+        await savePinConfig({ pinHash, pinSalt, iterations: PIN_PBKDF2_ITERATIONS });
+      }
       setNewPin('');
       setConfirmNewPin('');
       notify('تم تحديث الرمز السري بنجاح.');
@@ -482,7 +530,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           <span className="font-display text-lg text-[#e2c891] whitespace-nowrap">
             إدارة الموقع الشخصي
           </span>
-          {!isSeeded && (
+          {!cloudLinked && (
+            <button
+              type="button"
+              onClick={handleLinkCloudSync}
+              disabled={saving}
+              className="px-3 py-1 text-xs bg-[#162945] border border-[#c6a15b]/45 text-[#e2c891] hover:border-[#e2c891] whitespace-nowrap cursor-pointer"
+            >
+              ربط المزامنة السحابية
+            </button>
+          )}
+          {cloudLinked && !isSeeded && (
             <button
               type="button"
               onClick={handleSeedNow}
@@ -575,7 +633,23 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   </button>
                 </div>
 
-                {inboxMessages.length === 0 ? (
+                {!cloudLinked ? (
+                  <div className="p-10 bg-[#101f36] border border-[#c6a15b]/30 text-center space-y-3">
+                    <MessageSquare size={26} className="text-[#c6a15b] mx-auto" />
+                    <p className="text-sm text-white/90">قراءة الرسائل الخاصة تتطلب ربط المزامنة السحابية</p>
+                    <p className="text-xs text-white/55 max-w-md mx-auto leading-relaxed">
+                      رسائل الزوار محفوظة بشكل خاص في قاعدة البيانات ولا يمكن قراءتها أو نشرها إلا بعد ربط المزامنة السحابية مرة واحدة من هنا.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={handleLinkCloudSync}
+                      disabled={saving}
+                      className={btnPrimary}
+                    >
+                      ربط المزامنة السحابية الآن
+                    </button>
+                  </div>
+                ) : inboxMessages.length === 0 ? (
                   <div className="p-10 bg-[#101f36] border border-white/10 text-center space-y-2">
                     <MessageSquare size={26} className="text-[#c6a15b] mx-auto" />
                     <p className="text-sm text-white/85">لا توجد رسائل واردة بعد</p>
@@ -2184,7 +2258,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               <div className="space-y-6 max-w-md">
                 <h2 className="font-display text-2xl text-white">الأمان وتغيير الرمز السري</h2>
                 <p className="text-xs text-white/65 leading-relaxed">
-                  يتم تشفير الرمز السري بخوارزمية PBKDF2-SHA256 مع ملح عشوائي مستقل، ولا يُحفظ أبدًا كنص مكشوف.
+                  يُتحقق من الرمز السري على الخادم فقط ويُحفظ مشفّرًا بملح عشوائي (scrypt)، ولا يُحفظ أبدًا كنص مكشوف.
                 </p>
                 <form onSubmit={handleChangePin} className="space-y-4">
                   <div>
