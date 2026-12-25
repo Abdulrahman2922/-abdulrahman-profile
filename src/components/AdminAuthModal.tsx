@@ -1,12 +1,22 @@
-import React, { useEffect, useState } from 'react';
-import { ShieldCheck, X } from 'lucide-react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { RefreshCw, ShieldCheck, X } from 'lucide-react';
 
 interface AdminAuthModalProps {
   onClose: () => void;
   onAuthenticated: (sessionToken: string | null) => void;
 }
 
-type Stage = 'checking' | 'setup_pin' | 'verify_pin';
+type Stage = 'checking' | 'setup_pin' | 'verify_pin' | 'unavailable';
+
+async function readJsonSafe<T>(res: Response): Promise<T | null> {
+  const contentType = res.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) return null;
+  try {
+    return (await res.json()) as T;
+  } catch {
+    return null;
+  }
+}
 
 export const AdminAuthModal: React.FC<AdminAuthModalProps> = ({
   onClose,
@@ -16,42 +26,53 @@ export const AdminAuthModal: React.FC<AdminAuthModalProps> = ({
   const [pin, setPin] = useState('');
   const [confirmPin, setConfirmPin] = useState('');
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    let active = true;
-    const checkStatus = async () => {
-      try {
-        const res = await fetch('/api/admin/pin-status');
-        if (!res.ok) {
-          if (active) {
-            setError('تعذّر الاتصال بخادم التحقق.');
-            setStage('verify_pin');
-          }
-          return;
-        }
-        const data = (await res.json()) as {
-          mode?: 'env_pin' | 'claimed_pin' | 'setup_required';
-          pinConfigured?: boolean;
-        };
-        if (!active) return;
-        setStage(data.pinConfigured ? 'verify_pin' : 'setup_pin');
-      } catch {
-        if (active) {
-          setError('تعذّر الاتصال بالخادم. حاول مرة أخرى.');
-          setStage('verify_pin');
-        }
+  const checkStatus = useCallback(async () => {
+    setStage('checking');
+    setError('');
+    setNotice('');
+    try {
+      const res = await fetch('/api/admin/pin-status', {
+        cache: 'no-store',
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json' },
+      });
+      const data = await readJsonSafe<{
+        mode?: 'env_pin' | 'claimed_pin' | 'setup_required';
+        envPinConfigured?: boolean;
+        pinConfigured?: boolean;
+      }>(res);
+
+      if (!res.ok || !data) {
+        setError('خدمة التحقق غير متاحة حاليًا. أعد المحاولة بعد لحظات.');
+        setStage('unavailable');
+        return;
       }
-    };
-    checkStatus();
-    return () => {
-      active = false;
-    };
+
+      if (data.pinConfigured) {
+        setStage('verify_pin');
+      } else {
+        setNotice(
+          'إذا كنت قد نشرت الموقع للتو ولم تضبط ADMIN_PIN في الأسرار، يمكنك تعيين رمزك السري من جديد الآن.'
+        );
+        setStage('setup_pin');
+      }
+    } catch {
+      setError('تعذّر الاتصال بخادم التحقق. تأكد من الاتصال وحاول مجددًا.');
+      setStage('unavailable');
+    }
   }, []);
+
+  useEffect(() => {
+    checkStatus();
+  }, [checkStatus]);
 
   const handleSetupPin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setNotice('');
     if (!/^\d{4}$/.test(pin)) {
       setError('يجب إدخال رمز سري مكوّن من 4 أرقام بالضبط.');
       return;
@@ -64,14 +85,23 @@ export const AdminAuthModal: React.FC<AdminAuthModalProps> = ({
     try {
       const res = await fetch('/api/admin/pin-setup', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
         body: JSON.stringify({ pin }),
       });
-      const data = (await res.json()) as {
+      const data = await readJsonSafe<{
         ok?: boolean;
         token?: string;
         error?: string;
-      };
+      }>(res);
+
+      if (!data) {
+        setError('تعذّر التواصل مع خادم التحقق. أعد المحاولة.');
+        return;
+      }
       if (res.ok && data.ok) {
         onAuthenticated(data.token || null);
         return;
@@ -94,6 +124,7 @@ export const AdminAuthModal: React.FC<AdminAuthModalProps> = ({
   const handleVerifyPin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setNotice('');
     if (!/^\d{4}$/.test(pin)) {
       setError('أدخل 4 أرقام صحيحة.');
       return;
@@ -103,22 +134,36 @@ export const AdminAuthModal: React.FC<AdminAuthModalProps> = ({
     try {
       const res = await fetch('/api/admin/pin-verify', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
         body: JSON.stringify({ pin }),
       });
-      const data = (await res.json()) as {
+      const data = await readJsonSafe<{
         verified?: boolean;
         mode?: string;
         token?: string;
+        error?: string;
         attemptsRemaining?: number;
         retryAfterSec?: number;
-      };
+      }>(res);
+
+      if (!data) {
+        setError('خدمة التحقق لم تستجب بالشكل المتوقع. أعد المحاولة.');
+        setStage('unavailable');
+        return;
+      }
       if (res.ok && data.verified) {
         onAuthenticated(data.token || null);
         return;
       }
       if (data.mode === 'setup_required') {
         setPin('');
+        setNotice(
+          'لا يوجد رمز محفوظ في هذه النسخة المنشورة بعد. عيّن رمزك السري من جديد للدخول.'
+        );
         setStage('setup_pin');
         return;
       }
@@ -135,7 +180,7 @@ export const AdminAuthModal: React.FC<AdminAuthModalProps> = ({
       }
       setPin('');
     } catch {
-      setError('حدث خطأ أثناء التحقق.');
+      setError('حدث خطأ أثناء التحقق. تأكد من الاتصال وحاول مجددًا.');
     } finally {
       setBusy(false);
     }
@@ -163,7 +208,11 @@ export const AdminAuthModal: React.FC<AdminAuthModalProps> = ({
             <ShieldCheck size={22} className="text-[#c6a15b]" />
           </div>
           <h2 className="font-display text-2xl text-white">
-            {stage === 'setup_pin' ? 'تعيين الرمز السري' : 'أدخل الرمز السري'}
+            {stage === 'setup_pin'
+              ? 'تعيين الرمز السري'
+              : stage === 'unavailable'
+                ? 'تعذّر التحقق'
+                : 'أدخل الرمز السري'}
           </h2>
           <p className="text-xs text-white/60 mt-1.5 leading-relaxed">
             {stage === 'setup_pin'
@@ -172,14 +221,33 @@ export const AdminAuthModal: React.FC<AdminAuthModalProps> = ({
           </p>
         </div>
 
+        {notice && !error && (
+          <div className="mb-4 p-3 text-xs text-[#e2c891] bg-[#101f36] border border-[#c6a15b]/30 text-center leading-relaxed">
+            {notice}
+          </div>
+        )}
+
         {error && (
-          <div className="mb-4 p-3 text-xs text-[#ffd2d2] bg-red-950/50 border border-red-400/30 text-center">
+          <div className="mb-4 p-3 text-xs text-[#ffd2d2] bg-red-950/50 border border-red-400/30 text-center leading-relaxed">
             {error}
           </div>
         )}
 
         {stage === 'checking' && (
           <p className="text-center text-sm text-white/70 py-6">جارٍ التحقق...</p>
+        )}
+
+        {stage === 'unavailable' && (
+          <div className="space-y-3">
+            <button
+              type="button"
+              onClick={checkStatus}
+              className="w-full py-3 bg-[#c6a15b] hover:bg-[#e2c891] text-[#0a1628] font-semibold text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <RefreshCw size={15} />
+              <span>إعادة المحاولة</span>
+            </button>
+          </div>
         )}
 
         {stage === 'setup_pin' && (

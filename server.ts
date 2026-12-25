@@ -12,6 +12,20 @@ const isProduction = process.env.NODE_ENV === 'production';
 
 app.disable('x-powered-by');
 app.use(express.json({ limit: '64kb' }));
+app.use(
+  (
+    err: SyntaxError & { status?: number; body?: unknown },
+    _req: express.Request,
+    res: express.Response,
+    next: express.NextFunction
+  ) => {
+    if (err && err.status === 400 && 'body' in err) {
+      res.status(400).json({ ok: false, error: 'invalid_json' });
+      return;
+    }
+    next(err);
+  }
+);
 
 // Ephemeral in-memory session tokens for server-verified env ADMIN_PIN checks
 const activeSessions = new Map<string, number>();
@@ -289,6 +303,11 @@ app.post('/api/admin/logout', (req, res) => {
     activeSessions.delete(token);
   }
   res.json({ ok: true });
+});
+
+// Ensure unknown API routes always return JSON instead of SPA HTML
+app.use('/api', (_req, res) => {
+  res.status(404).json({ ok: false, error: 'not_found' });
 });
 
 async function startServer() {

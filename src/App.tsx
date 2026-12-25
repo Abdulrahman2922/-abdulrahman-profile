@@ -76,6 +76,25 @@ function PersonalBiographyApp() {
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   }, [lang]);
 
+  // Hidden keyboard shortcut (Ctrl+Shift+L / Cmd+Shift+L) opens the PIN verification modal
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || target?.isContentEditable) {
+        return;
+      }
+      if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === 'l') {
+        event.preventDefault();
+        if (!showAdminPanelRef.current) {
+          setShowAuthModal(true);
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
   useEffect(() => {
     const root = document.documentElement;
     if (data.config.navyColor) root.style.setProperty('--site-navy', data.config.navyColor);
