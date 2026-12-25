@@ -42,7 +42,9 @@ import {
   deleteMediaAsset,
   deleteSection,
   deleteSportsEntry,
+  fetchVisitorCount,
   loadAllGuestMessages,
+  resetVisitorCount,
   saveAchievement,
   saveAmbitionPath,
   saveEducationStage,
@@ -80,6 +82,8 @@ interface AdminPanelProps {
   data: SiteDataBundle;
   isSeeded: boolean;
   envSessionToken: string | null;
+  visitorCount: number | null;
+  onVisitorCountChange: (count: number) => void;
   onRefresh: () => Promise<void>;
   onClose: () => void;
 }
@@ -109,6 +113,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   data,
   isSeeded,
   envSessionToken,
+  visitorCount,
+  onVisitorCountChange,
   onRefresh,
   onClose,
 }) => {
@@ -722,6 +728,58 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             {tab === 'identity' && (
               <div className="space-y-6">
                 <h2 className="font-display text-2xl text-white">الهوية والصفحة الرئيسية</h2>
+
+                {/* Real Visitor Counter Summary (Owner Excluded) */}
+                <div className="p-5 bg-[#101f36] border border-[#c6a15b]/35 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                  <div className="flex items-center gap-4">
+                    <div className="w-12 h-12 bg-[#0a1628] border border-[#c6a15b]/35 flex items-center justify-center text-[#e2c891] shrink-0">
+                      <Eye size={20} />
+                    </div>
+                    <div>
+                      <p className="text-xs text-[#e2c891]">إجمالي الزوار الحقيقيين (بدونك)</p>
+                      <p className="font-display text-3xl font-bold text-white tabular-nums leading-tight">
+                        {(visitorCount ?? 0).toLocaleString('en-US')}
+                      </p>
+                      <p className="text-[11px] text-white/55 mt-0.5">
+                        تم استبعاد هذا الجهاز تلقائيًا من العدّ كجهاز المالك.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const c = await fetchVisitorCount();
+                        onVisitorCountChange(c);
+                        notify('تم تحديث عدد الزوار.');
+                      }}
+                      className={btnGhost}
+                    >
+                      <RefreshCw size={13} />
+                      <span>تحديث</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={async () => {
+                        setSaving(true);
+                        try {
+                          await resetVisitorCount();
+                          onVisitorCountChange(0);
+                          notify('تم تصفير عدّاد الزوار إلى 0.');
+                        } catch (err) {
+                          fail(err);
+                        } finally {
+                          setSaving(false);
+                        }
+                      }}
+                      className={btnGhost}
+                    >
+                      <Trash2 size={13} />
+                      <span>تصفير العدّاد</span>
+                    </button>
+                  </div>
+                </div>
 
                 {/* Hero Portrait Upload */}
                 <div className="p-5 bg-[#101f36] border border-white/10 flex flex-col sm:flex-row gap-6 items-start sm:items-center">

@@ -281,6 +281,16 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "senderName", "message", "isApproved", "isRead", "createdAt"]
+    },
+    "SiteStats": {
+      "title": "SiteStats",
+      "description": "Real unique visitor counter excluding the site owner.",
+      "type": "object",
+      "properties": {
+        "count": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["count", "updatedAt"]
     }
   },
   "firestore": {
@@ -331,6 +341,10 @@
     "/guest_messages/{messageId}": {
       "schema": { "$ref": "#/entities/GuestMessage" },
       "description": "Publicly submitted messages sent to the owner, private until approved by admin."
+    },
+    "/site_stats/{statId}": {
+      "schema": { "$ref": "#/entities/SiteStats" },
+      "description": "Atomic real visitor counter (docId: visitors)."
     }
   }
 }

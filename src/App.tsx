@@ -3,11 +3,15 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
 import { INITIAL_SITE_DATA } from './data/initialData';
 import { auth, testConnection } from './lib/firebase';
-import { loadSiteData } from './lib/siteRepository';
+import {
+  loadSiteData,
+  markThisDeviceAsOwner,
+  recordRealVisitAndGetCount,
+} from './lib/siteRepository';
 import { GalleryCategory, GalleryPhoto, Language, SiteDataBundle } from './types/site';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Navbar } from './components/Navbar';
@@ -36,10 +40,16 @@ function PersonalBiographyApp() {
   // Share QR modal state
   const [showShareModal, setShowShareModal] = useState(false);
 
+  // Real visitor count (excludes owner)
+  const [visitorCount, setVisitorCount] = useState<number | null>(null);
+  const visitRecordedRef = useRef(false);
+
   // Hidden owner access state (never exposed in navigation or public UI)
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [showAdminPanel, setShowAdminPanel] = useState(false);
   const [envSessionToken, setEnvSessionToken] = useState<string | null>(null);
+  const showAdminPanelRef = useRef(false);
+  showAdminPanelRef.current = showAdminPanel;
 
   const refreshData = useCallback(async (includeHidden = false) => {
     const result = await loadSiteData(includeHidden);
@@ -51,10 +61,15 @@ function PersonalBiographyApp() {
     testConnection();
     const unsub = onAuthStateChanged(auth, () => {
       // Reload data with appropriate visibility whenever auth state settles
-      refreshData(showAdminPanel);
+      refreshData(showAdminPanelRef.current);
+      // Record real visit once after auth status is known (excludes owner automatically)
+      if (!visitRecordedRef.current) {
+        visitRecordedRef.current = true;
+        recordRealVisitAndGetCount().then((count) => setVisitorCount(count));
+      }
     });
     return () => unsub();
-  }, [refreshData, showAdminPanel]);
+  }, [refreshData]);
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -189,6 +204,7 @@ function PersonalBiographyApp() {
       <Footer
         config={data.config}
         lang={lang}
+        visitorCount={visitorCount}
         onUnlockRequest={() => setShowAuthModal(true)}
       />
 
@@ -214,6 +230,7 @@ function PersonalBiographyApp() {
         <AdminAuthModal
           onClose={() => setShowAuthModal(false)}
           onAuthenticated={async (token) => {
+            markThisDeviceAsOwner();
             setEnvSessionToken(token);
             setShowAuthModal(false);
             await refreshData(true);
@@ -227,6 +244,8 @@ function PersonalBiographyApp() {
           data={data}
           isSeeded={isSeeded}
           envSessionToken={envSessionToken}
+          visitorCount={visitorCount}
+          onVisitorCountChange={setVisitorCount}
           onRefresh={() => refreshData(true)}
           onClose={async () => {
             setShowAdminPanel(false);

@@ -6,6 +6,7 @@ import {
   getDocs,
   limit,
   query,
+  runTransaction,
   serverTimestamp,
   setDoc,
   updateDoc,
@@ -663,4 +664,95 @@ export async function deleteGuestMessage(id: string): Promise<void> {
     handleFirestoreError(error, OperationType.DELETE, path);
   }
 }
+
+// ---- Real Visitor Counter (strictly excluding owner device) ----
+
+const OWNER_DEVICE_KEY = 'amh_is_owner_device';
+const VISITOR_COUNTED_KEY = 'amh_visitor_counted_v1';
+
+export function markThisDeviceAsOwner(): void {
+  try {
+    localStorage.setItem(OWNER_DEVICE_KEY, '1');
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function isThisDeviceOwner(): boolean {
+  try {
+    return localStorage.getItem(OWNER_DEVICE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export async function fetchVisitorCount(): Promise<number> {
+  try {
+    const snap = await getDoc(doc(db, 'site_stats', 'visitors'));
+    if (!snap.exists()) return 0;
+    const raw = (snap.data() as { count?: unknown }).count;
+    return typeof raw === 'number' && Number.isFinite(raw) && raw >= 0 ? Math.floor(raw) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+export async function recordRealVisitAndGetCount(): Promise<number> {
+  // Never count the owner (signed-in owner session or remembered owner device)
+  if (isOwnerSession()) {
+    markThisDeviceAsOwner();
+    return fetchVisitorCount();
+  }
+  if (isThisDeviceOwner()) {
+    return fetchVisitorCount();
+  }
+
+  let alreadyCounted = false;
+  try {
+    alreadyCounted = localStorage.getItem(VISITOR_COUNTED_KEY) === '1';
+  } catch {
+    alreadyCounted = false;
+  }
+
+  if (alreadyCounted) {
+    return fetchVisitorCount();
+  }
+
+  const ref = doc(db, 'site_stats', 'visitors');
+  try {
+    const nextCount = await runTransaction(db, async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists()) {
+        tx.set(ref, { count: 1, updatedAt: serverTimestamp() });
+        return 1;
+      }
+      const current = (snap.data() as { count?: unknown }).count;
+      const base =
+        typeof current === 'number' && Number.isFinite(current) && current >= 0
+          ? Math.floor(current)
+          : 0;
+      const updated = base + 1;
+      tx.update(ref, { count: updated, updatedAt: serverTimestamp() });
+      return updated;
+    });
+    try {
+      localStorage.setItem(VISITOR_COUNTED_KEY, '1');
+    } catch {
+      // Ignore storage errors
+    }
+    return nextCount;
+  } catch {
+    return fetchVisitorCount();
+  }
+}
+
+export async function resetVisitorCount(): Promise<void> {
+  requireUid();
+  try {
+    await deleteDoc(doc(db, 'site_stats', 'visitors'));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, 'site_stats/visitors');
+  }
+}
+
 

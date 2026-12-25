@@ -515,6 +515,25 @@ service cloud.firestore {
       allow delete: if isValidId(messageId) && isAdmin();
     }
 
+    match /site_stats/{statId} {
+      allow get: if isValidId(statId) && statId == 'visitors';
+      allow list: if isAdmin();
+      allow create: if isValidId(statId) && statId == 'visitors' &&
+        incoming().keys().hasAll(['count', 'updatedAt']) &&
+        incoming().keys().hasOnly(['count', 'updatedAt']) &&
+        incoming().count is int &&
+        incoming().count == 1 &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(statId) && statId == 'visitors' &&
+        incoming().keys().hasAll(['count', 'updatedAt']) &&
+        incoming().keys().hasOnly(['count', 'updatedAt']) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['count', 'updatedAt']) &&
+        incoming().count is int &&
+        incoming().count == existing().count + 1 &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(statId) && statId == 'visitors' && isAdmin();
+    }
+
     match /test/{docId} {
       allow get: if docId == 'connection';
       allow write: if false;
